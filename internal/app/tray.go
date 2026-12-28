@@ -6,6 +6,9 @@ import (
 	"runtime"
 
 	"github.com/egoist/mygo"
+
+	litetokens "github.com/11ximi/lite-ui/tokens"
+	"github.com/11ximi/lite-ui/trayui"
 )
 
 // macOS 按设置显示菜单栏图标，Windows 和 Linux 固定显示托盘图标；图标存在时关闭窗口仍播放，点击图标可恢复窗口。
@@ -65,81 +68,140 @@ func (a *app) applyTray() {
 		if runtime.GOOS == "darwin" {
 			icon, template = trayTemplate, true
 		}
-		t, err := mygo.NewTray(mygo.TrayOptions{ID: "lite-music", Icon: icon, IconIsTemplate: template, ToolTip: mygo.App.Name(), Menu: a.trayMenu()})
+		t, err := mygo.NewTray(mygo.TrayOptions{ID: "lite-music", Icon: icon, IconIsTemplate: template, ToolTip: mygo.App.Name()})
 		if err != nil {
 			log.Println("tray:", err)
 			return
 		}
-		// Windows 左键打开窗口，右键打开菜单。
-		t.OnClick(a.showMain)
 		a.tray = t
+		a.trayPanel = trayui.New(t, a.trayPanelModel, trayui.Options{
+			Tokens: func(dark bool) litetokens.Tokens {
+				return litetokens.ForMode(a.settings.Appearance, dark, a.settings.AccentColor)
+			},
+			Font:  interfaceFontStack(a.settings.InterfaceFont),
+			Width: 304,
+		})
+		// Windows 左键打开窗口，右键打开共享 Arc 托盘面板；Linux 使用同一快照生成的原生菜单。
+		t.OnClick(a.showMain)
+		if runtime.GOOS == "linux" {
+			t.SetMenu(a.trayPanel.Menu())
+		} else {
+			t.OnRightClick(a.trayPanel.Toggle)
+		}
 	case !show && a.tray != nil:
+		if a.trayPanel != nil {
+			a.trayPanel.Close()
+			a.trayPanel = nil
+		}
 		a.tray.Destroy()
 		a.tray = nil
 	}
 }
 
-// refreshTray 重建菜单以应用语言变化。
+// refreshTray 在语言或托盘菜单状态变化后刷新 Linux 原生菜单；面板每次打开都会读取最新状态。
 func (a *app) refreshTray() {
-	if a.tray != nil {
-		a.tray.SetMenu(a.trayMenu())
+	if a.tray != nil && runtime.GOOS == "linux" && a.trayPanel != nil {
+		a.tray.SetMenu(a.trayPanel.Menu())
 	}
 }
 
-func (a *app) trayMenu() *mygo.Menu {
-	run := func(fn func()) func(*mygo.MenuItem, *mygo.Window) {
-		return func(*mygo.MenuItem, *mygo.Window) {
-			fn()
-			a.redraw()
-		}
-	}
-	// 仅菜单栏模式下应用可能未激活，需置于前台。
-	front := func(fn func()) func() {
-		return func() {
-			mygo.App.Focus()
-			fn()
-		}
-	}
+// trayPanelModel 返回共享 Arc 托盘面板的快照。
+func (a *app) trayPanelModel() trayui.Panel {
 	name := mygo.App.Name()
-	items := []*mygo.MenuItem{
-		{Label: Tf("Open %s", name), Click: run(a.showMain)},
-		mygo.Separator(),
-		{Label: T("Play/Pause"), Click: run(func() { a.pl.TogglePlay() })},
-		{Label: T("Next"), Click: run(func() { a.pl.Next() })},
-		{Label: T("Previous"), Click: run(func() { a.pl.Prev() })},
-		{Label: T("Like/Unlike"), Click: run(a.likeCurrent)},
+	tr := a.pl.Current()
+	playing := a.pl.Playing()
+	status := T("Not Playing")
+	media := &trayui.Media{
+		Title:         T("Not Playing"),
+		Playing:       playing,
+		Empty:         tr == nil,
+		PreviousLabel: T("Previous"),
+		PlayLabel:     T("Play/Pause"),
+		PauseLabel:    T("Play/Pause"),
+		NextLabel:     T("Next"),
+		OnPrevious: func() {
+			a.pl.Prev()
+			a.redraw()
+		},
+		OnPlayPause: func() {
+			a.pl.TogglePlay()
+			a.redraw()
+		},
+		OnNext: func() {
+			a.pl.Next()
+			a.redraw()
+		},
+	}
+	if tr != nil {
+		status = T("Now Playing")
+		media.Title = tr.Name
+		media.Subtitle = tr.ArtistNames()
+	}
+
+	sections := []trayui.Section{{
+		Rows: []trayui.Row{
+			{Key: "open", Label: Tf("Open %s", name), OnClick: a.showMain},
+		},
+	}}
+
+	var playbackRows []trayui.Row
+	if tr != nil {
+		lib := a.trackLib(tr)
+		canLike := lib != nil && lib.canLike(tr)
+		liked := canLike && a.isLiked(tr)
+		playbackRows = append(playbackRows, trayui.Row{
+			Key:      "like",
+			Icon:     "heart",
+			Label:    T("Like/Unlike"),
+			Checked:  liked,
+			Disabled: !canLike,
+			OnClick: func() {
+				a.likeCurrent()
+				a.redraw()
+			},
+		})
 	}
 	if desktopLyricsAvailable() {
-		// 歌词窗口锁定后不接收点击，托盘菜单是恢复交互的可靠入口之一。
 		lockLabel := T("Lock Desktop Lyrics")
 		if a.settings.DesktopLyricsLocked {
 			lockLabel = T("Unlock Desktop Lyrics")
 		}
-		items = append(items,
-			mygo.Separator(),
-			&mygo.MenuItem{
+		playbackRows = append(playbackRows,
+			trayui.Row{
+				Key:     "desktop-lyrics",
 				Label:   T("Show Desktop Lyrics"),
-				Type:    mygo.MenuItemCheckbox,
+				Switch:  true,
 				Checked: a.settings.DesktopLyrics,
-				Click: func(it *mygo.MenuItem, _ *mygo.Window) {
-					a.setDesktopLyrics(it.IsChecked())
-				},
+				OnClick: func() { a.setDesktopLyrics(!a.settings.DesktopLyrics) },
 			},
-			// 普通菜单项而不是勾选框，避免原生菜单先切换状态再回调造成解锁歧义。
-			&mygo.MenuItem{
+			trayui.Row{
+				Key:      "lyrics-lock",
 				Label:    lockLabel,
 				Disabled: !a.settings.DesktopLyrics,
-				Click: func(*mygo.MenuItem, *mygo.Window) {
-					a.setDesktopLyricsLocked(!a.settings.DesktopLyricsLocked)
-				},
+				OnClick:  func() { a.setDesktopLyricsLocked(!a.settings.DesktopLyricsLocked) },
 			},
 		)
 	}
-	items = append(items,
-		mygo.Separator(),
-		&mygo.MenuItem{Label: T("Settings…"), Click: run(front(a.openSettings))},
-		mygo.Separator(),
-		&mygo.MenuItem{Label: Tf("Quit %s", name), Click: func(*mygo.MenuItem, *mygo.Window) { mygo.App.Quit() }},
+	if len(playbackRows) > 0 {
+		sections = append(sections, trayui.Section{Rows: playbackRows})
+	}
+	sections = append(sections,
+		trayui.Section{Rows: []trayui.Row{
+			{Key: "settings", Icon: "settings", Label: T("Settings…"), OnClick: func() {
+				mygo.App.Focus()
+				a.openSettings()
+			}},
+		}},
+		trayui.Section{Rows: []trayui.Row{
+			{Key: "quit", Icon: "power", Label: Tf("Quit %s", name), OnClick: func() { mygo.App.Quit() }},
+		}},
 	)
-	return mygo.NewMenu(items)
+
+	return trayui.Panel{
+		AppName:  name,
+		AppIcon:  trayColor,
+		Status:   status,
+		Media:    media,
+		Sections: sections,
+	}
 }

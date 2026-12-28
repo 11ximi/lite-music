@@ -1,4 +1,4 @@
-.PHONY: dev test check fmt build hooks
+.PHONY: dev test check fmt build hooks e2e-bin
 
 dev:
 	go tool mygo dev
@@ -28,3 +28,7 @@ check:
 
 build:
 	CGO_ENABLED=0 go tool mygo build
+
+e2e-bin:
+	mkdir -p dist/e2e
+	CGO_ENABLED=0 go build -tags "e2e,e2e_headless,mygo_nowebview" -o dist/e2e/lite-music-e2e .

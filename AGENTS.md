@@ -55,7 +55,10 @@ GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 go build ./...     # macOS amd64 交叉�
 GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build ./...      # Linux amd64 交叉编译
 GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build ./...      # Linux arm64 交叉编译
 MM_FRAMES=/tmp/lite-frames go test -run <Test> ./internal/app   # 无窗口渲染界面截图（PNG）用于目检
+make e2e-bin                                       # 构建带自动化调试钩子的 e2e 二进制（dist/e2e/lite-music-e2e）
 ```
+
+自动化调试：`make e2e-bin` 产出的二进制链接 `lite-ui/e2e` 启用的 MyGo `plugins/automation` 与 `apptest`（无头假桌面），可配合 `mygo-automation` 从外部读取窗口元素树、发送点击/键盘/文本并截图；普通 `make build` 不链接任何调试代码。用法：`MYGO_AUTOMATION=/tmp/lite-music.sock ./dist/e2e/lite-music-e2e`，另开终端 `mygo-automation open --socket /tmp/lite-music.sock`（或 `mygo-automation list` 发现进程）。
 
 格式化 Go 文件用 `./tools/gofmt -w <文件>`，新克隆可运行一次 `git config --local core.hooksPath .githooks` 开启提交前自动格式检查。
 

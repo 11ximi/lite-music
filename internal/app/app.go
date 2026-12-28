@@ -13,6 +13,7 @@ import (
 	kitplatform "github.com/11ximi/lite-kit/platform"
 	kitupdater "github.com/11ximi/lite-kit/updater"
 	"github.com/11ximi/lite-ui/appkit"
+	"github.com/11ximi/lite-ui/trayui"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
@@ -65,12 +66,13 @@ type historyEntry struct {
 // app 是两个窗口共享的状态，所有字段只在主线程读写；
 // 后台协程通过 post 回到主线程。
 type app struct {
-	win   *mygo.Window
-	notch *notch
-	tray  *mygo.Tray // 关闭窗口后图标仍显示于菜单栏或通知区域
-	art   *artCache
-	pl    *player.Player
-	pal   palette
+	win       *mygo.Window
+	notch     *notch
+	tray      *mygo.Tray // 关闭窗口后图标仍显示于菜单栏或通知区域
+	trayPanel *trayui.Controller
+	art       *artCache
+	pl        *player.Player
+	pal       palette
 
 	// libs 是启用的音源，第一个为内置音源；各音源的状态在其 library 中。
 	// 当前音源的 library 被内嵌，a.mine 即当前音源的内容，

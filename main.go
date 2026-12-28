@@ -9,6 +9,7 @@ import (
 
 	kitsetup "github.com/11ximi/lite-kit/setup"
 	"github.com/11ximi/lite-ui/appkit"
+	_ "github.com/11ximi/lite-ui/e2e"
 	"github.com/11ximi/lite-ui/setupui"
 	"github.com/egoist/mygo"
 
