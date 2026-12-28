@@ -3,6 +3,7 @@ package setup
 
 import (
 	"context"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -191,6 +192,17 @@ func (e *Engine) Uninstall(opts Options, progress func(Progress)) error {
 func (e *Engine) HandOffUninstall(opts Options) error {
 	e.syncConfig()
 	return e.inner.HandOffUninstall(context.Background(), opts)
+}
+
+// Capture the installed path before MyGo can move the running executable aside.
+var installedExecutable, installedExecutableErr = os.Executable()
+
+// RepairInstallation protects existing registered installs before and after auto-updates.
+func RepairInstallation(ctx context.Context) error {
+	if installedExecutableErr != nil {
+		return installedExecutableErr
+	}
+	return kitsetup.New(Config(), nil).RepairInstallation(ctx, installedExecutable)
 }
 
 // RunWorker runs the background uninstall worker process.
