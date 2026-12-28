@@ -4,6 +4,22 @@ Lite Music 的变更记录在这里。版本遵循 [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+## [0.6.16] - 2026-12-28
+
+### Added
+
+- 托盘右键菜单改用共享 `lite-ui/trayui` 的 Arc 风格面板：头部显示应用名与「正在播放 / 未在播放」状态；正在播放卡片显示歌曲、歌手并提供上一首 / 播放暂停 / 下一首圆形按钮；操作行包含喜欢勾选、显示桌面歌词开关、锁定 / 解锁桌面歌词（随状态禁用）、设置与退出；左键仍打开主窗口，Linux 以同一快照生成原生菜单。
+- 通过 `lite-ui/e2e` 接入按构建标签启用的 MyGo 自动化调试钩子（`e2e` 链接 `plugins/automation`，`e2e_headless` 启用 `apptest` 假桌面），新增 `make e2e-bin` 目标。
+
+### Changed
+
+- 升级 `lite-ui` 至 v0.8.0。
+
+### Notes
+
+- Linux 全量测试、`go vet ./...`、`go tool mygo vet .`、无 cgo 六目标平台交叉编译与 `-tags e2e,e2e_headless,mygo_nowebview` 构建通过；新增 `TestTrayPanelReflectsPlaybackAndLyrics` 并导出无头深 / 浅色预览目检托盘面板。
+- Windows 真机托盘右键 Flyout 锚定与 Acrylic 材质观感、wasapi 播放与 macOS 菜单栏面板仍待实机验证。
+
 ## [0.6.15] - 2026-12-28
 
 ### Changed
