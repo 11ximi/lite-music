@@ -6,13 +6,13 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"runtime/debug"
 	"slices"
 	"sync/atomic"
 	"time"
 
 	kitplatform "github.com/11ximi/lite-kit/platform"
 	kitupdater "github.com/11ximi/lite-kit/updater"
+	"github.com/11ximi/lite-ui/appkit"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
@@ -598,8 +598,7 @@ func Run() error {
 
 func RunWithOptions(opts RunOptions) error {
 	// 桌面播放器堆较小；限制 GC 目标与软上限，降低常驻 RSS 和碎片。
-	debug.SetGCPercent(40)
-	debug.SetMemoryLimit(48 << 20)
+	kitplatform.ConfigureTrayMemory(kitplatform.DefaultTrayGCPercent, 48<<20)
 	// 先检查单实例，再访问数据；Linux 和 Windows 重复启动时唤起已有窗口，避免出现第二个托盘图标。
 	if !mygo.App.RequestSingleInstanceLock() {
 		return nil
@@ -689,9 +688,7 @@ func RunWithOptions(opts RunOptions) error {
 		if runtime.GOOS == "darwin" {
 			a.notch = newNotch(a)
 		}
-		hideTrimmer := kitplatform.NewIdleTrimmer(kitplatform.DefaultIdleTrimDelay, func() bool {
-			return !a.quitting && a.win != nil && (!a.win.IsVisible() || a.win.IsMinimized())
-		})
+		hideTrimmer := appkit.NewWindowIdleTrimmer(a.win, func() bool { return !a.quitting }, kitplatform.DefaultIdleTrimDelay)
 		// 仅菜单栏模式下，窗口显示时才显示 Dock 图标。
 		a.syncDock()
 		a.win.OnShow(func() {

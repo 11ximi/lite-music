@@ -1,25 +1,30 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"os"
 	"strings"
 
-	"github.com/11ximi/lite-kit/platform"
+	kitsetup "github.com/11ximi/lite-kit/setup"
+	"github.com/11ximi/lite-ui/appkit"
+	"github.com/11ximi/lite-ui/setupui"
 	"github.com/egoist/mygo"
 
 	"github.com/11ximi/lite-music/internal/app"
 	"github.com/11ximi/lite-music/internal/setup"
 )
 
-func hasMinimizedFlag(args []string) bool {
-	for _, a := range args {
-		if strings.EqualFold(strings.TrimSpace(a), platform.DefaultSilentFlag) {
-			return true
-		}
+func setupCLIConfig(sys kitsetup.System) appkit.SetupCLIConfig {
+	setup.SetVersion(app.Version())
+	return appkit.SetupCLIConfig{
+		KitConfig: setup.Config(),
+		System:    sys,
+		BuildUI: func(opts kitsetup.Options, eng *kitsetup.Engine) setupui.Config {
+			return app.BuildSetupUIConfig(opts, eng)
+		},
 	}
-	return false
 }
 
 func main() {
@@ -33,50 +38,14 @@ func main() {
 	// 安装器与卸载器只在显式参数下进入，正常启动不承担任何额外开销。
 	// 安装目录里的 Uninstall.exe 是主程序副本，按文件名直接进入卸载界面。
 	args := os.Args[1:]
-	if setup.IsUninstallerName(os.Args[0]) {
-		args = append([]string{"--uninstall"}, args...)
-	}
-	if opts, ok, err := setup.Parse(args); ok || err != nil {
+	if handled, exitCode, err := appkit.HandleSetupCLI(context.Background(), os.Args[0], args, setupCLIConfig(nil)); handled {
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
-			os.Exit(2)
-		}
-		if err := runSetupMode(opts); err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(1)
+			os.Exit(exitCode)
 		}
 		return
 	}
-	if err := app.RunWithOptions(app.RunOptions{Minimized: hasMinimizedFlag(args)}); err != nil {
+	if err := app.RunWithOptions(app.RunOptions{Minimized: appkit.HasMinimizedFlag(args)}); err != nil {
 		log.Fatal(err)
-	}
-}
-
-// runSetupMode 分发静默安装、图形安装器、图形卸载器与后台卸载清理进程。
-func runSetupMode(opts setup.Options) error {
-	setup.SetVersion(app.Version())
-	switch opts.Mode {
-	case setup.ModeInstall:
-		if opts.Silent {
-			eng := setup.New(nil)
-			if strings.TrimSpace(opts.Dir) == "" {
-				opts.Dir = eng.DefaultDir()
-			}
-			return eng.Install(opts, nil)
-		}
-		return app.RunSetup(opts)
-	case setup.ModeUninstall:
-		if opts.Silent {
-			eng := setup.New(nil)
-			if strings.TrimSpace(opts.Dir) == "" {
-				opts.Dir = eng.DefaultDir()
-			}
-			return eng.HandOffUninstall(opts)
-		}
-		return app.RunUninstall(opts)
-	case setup.ModeUninstallWorker:
-		return setup.RunWorker(opts)
-	default:
-		return nil
 	}
 }

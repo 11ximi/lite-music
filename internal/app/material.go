@@ -5,6 +5,7 @@ import (
 	"runtime"
 
 	kitplatform "github.com/11ximi/lite-kit/platform"
+	"github.com/11ximi/lite-ui/appkit"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -66,21 +67,18 @@ func (s settings) materialMode() string {
 }
 
 func (s settings) windowVibrancy() mygo.Vibrancy {
-	if s.materialMode() == "glass" && systemVibrancy() {
-		return mygo.VibrancyGlass
-	}
-	return mygo.VibrancyNone
+	return appkit.WindowVibrancy(s.materialMode(), systemVibrancy())
 }
 
 func (a *app) applyWindowMaterial() {
 	vib := a.settings.windowVibrancy()
 	mode := a.settings.materialMode()
 	if a.win != nil {
-		bg := materialBackground
 		// 只有真正启用了原生透明材质时才设透明底色；Linux 与 Win10 等
 		// 没有系统材质的平台保持不透明，避免首帧/缩放闪烁。
-		if windowMaterialAvailable && (mode == "transparent" || mode == "glass" && systemVibrancy()) {
-			bg = "#00000000"
+		bg := appkit.WindowBackground(mode, windowMaterialAvailable, systemVibrancy())
+		if bg == "" {
+			bg = materialBackground
 		}
 		if !a.materialApplied || vib != a.appliedVibrancy {
 			a.win.SetVibrancy(vib)

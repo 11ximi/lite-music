@@ -66,7 +66,7 @@ func TestUpdatesRepairExistingInstallationAroundInstall(t *testing.T) {
 		events = append(events, "repair")
 		return nil
 	}
-	candidate, err := (musicUpdateProvider{}).Check(context.Background())
+	candidate, err := newMusicUpdateProvider().Check(context.Background())
 	if err != nil || candidate == nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -89,11 +89,11 @@ func TestUpdateRepairFailurePreventsReplacement(t *testing.T) {
 	})
 	problem := errors.New("manifest cannot be repaired")
 	updateRepairInstallation = func(context.Context) error { return problem }
-	if _, err := (musicUpdateProvider{}).Check(context.Background()); !errors.Is(err, problem) || checks != 0 {
+	if _, err := newMusicUpdateProvider().Check(context.Background()); !errors.Is(err, problem) || checks != 0 {
 		t.Fatalf("Check proceeded after repair failure: %v, checks=%d", err, checks)
 	}
 	updateRepairInstallation = func(context.Context) error { return nil }
-	candidate, err := (musicUpdateProvider{}).Check(context.Background())
+	candidate, err := newMusicUpdateProvider().Check(context.Background())
 	if err != nil || candidate == nil {
 		t.Fatalf("Check: %v", err)
 	}

@@ -5,8 +5,8 @@ go 1.27.4
 tool github.com/egoist/mygo/cmd/mygo
 
 require (
-	github.com/11ximi/lite-kit v0.5.2
-	github.com/11ximi/lite-ui v0.6.1
+	github.com/11ximi/lite-kit v0.6.0
+	github.com/11ximi/lite-ui v0.7.0
 	github.com/dhowden/tag v0.0.0-20240417053706-3d75831295e8
 	github.com/ebitengine/purego v0.11.1
 	github.com/egoist/mygo v1.0.0-beta.15
