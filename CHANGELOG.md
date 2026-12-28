@@ -4,6 +4,16 @@ Lite Music 的变更记录在这里。版本遵循 [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+## [0.6.15] - 2026-12-28
+
+### Changed
+
+- 升级基础库依赖至 `lite-kit v0.6.0` 与 `lite-ui v0.7.0`，将安装/卸载 CLI 分发、`--minimized` 检测、MyGo 更新器桥接、安装修复、静默启动确认、窗口材质与托盘内存回收统一收口至共享 `lite-ui/appkit` 与 `lite-kit/platform`（[#101](https://github.com/11ximi/lite-music/pull/101)）。
+
+### Notes
+
+- Linux 全量测试、静态检查（`go vet`、`go tool mygo vet .`）与六平台交叉编译通过；Windows/macOS 真机渲染、WASAPI 音频播放与端到端签名更新重启待实机验证。
+
 ## [0.6.14] - 2026-12-28
 
 ### Fixed
