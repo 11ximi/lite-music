@@ -17,9 +17,12 @@ import (
 func fakeUpdates(t *testing.T, enabled bool, check func(context.Context) (*mygo.Update, error), install func(context.Context, *mygo.Update, func(int64, int64)) error) {
 	t.Helper()
 	realEnabled, realCheck, realInstall, realRelaunch, realRolledBack := updateEnabled, updateCheck, updateInstall, updateRelaunch, updateRolledBack
+	realRepair := updateRepairInstallation
 	t.Cleanup(func() {
 		updateEnabled, updateCheck, updateInstall, updateRelaunch, updateRolledBack = realEnabled, realCheck, realInstall, realRelaunch, realRolledBack
+		updateRepairInstallation = realRepair
 	})
+	updateRepairInstallation = func(context.Context) error { return nil }
 	updateEnabled = func() bool { return enabled }
 	updateRolledBack = func() string { return "" }
 	if check != nil {
@@ -29,6 +32,75 @@ func fakeUpdates(t *testing.T, enabled bool, check func(context.Context) (*mygo.
 		updateInstall = install
 	}
 	updateRelaunch = func() {}
+}
+
+// 静默启动不显示窗口，托盘就绪后必须主动确认更新；普通启动与托盘不可用时由窗口显示确认。
+func TestMinimizedStartConfirmsUpdate(t *testing.T) {
+	realConfirm := updateConfirmStart
+	t.Cleanup(func() { updateConfirmStart = realConfirm })
+	calls := 0
+	updateConfirmStart = func() { calls++ }
+	confirmUpdateAfterMinimizedStart(false, true)
+	confirmUpdateAfterMinimizedStart(true, false)
+	if calls != 0 {
+		t.Fatalf("confirmed %d times before a tray-only start was ready", calls)
+	}
+	confirmUpdateAfterMinimizedStart(true, true)
+	if calls != 1 {
+		t.Fatalf("confirmed %d times on a tray-only start, want 1", calls)
+	}
+}
+
+// Repair must run before the signed installer and recover legacy deletion afterward.
+func TestUpdatesRepairExistingInstallationAroundInstall(t *testing.T) {
+	var events []string
+	up := &mygo.Update{Version: "0.6.14"}
+	fakeUpdates(t, true, func(context.Context) (*mygo.Update, error) {
+		events = append(events, "check")
+		return up, nil
+	}, func(context.Context, *mygo.Update, func(int64, int64)) error {
+		events = append(events, "install")
+		return nil
+	})
+	updateRepairInstallation = func(context.Context) error {
+		events = append(events, "repair")
+		return nil
+	}
+	candidate, err := (musicUpdateProvider{}).Check(context.Background())
+	if err != nil || candidate == nil {
+		t.Fatalf("Check: %v", err)
+	}
+	if err := candidate.Install(context.Background(), nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := fmt.Sprint(events); got != "[repair check repair install repair]" {
+		t.Fatalf("update order = %s", got)
+	}
+}
+
+func TestUpdateRepairFailurePreventsReplacement(t *testing.T) {
+	checks, installs := 0, 0
+	fakeUpdates(t, true, func(context.Context) (*mygo.Update, error) {
+		checks++
+		return &mygo.Update{Version: "0.6.14"}, nil
+	}, func(context.Context, *mygo.Update, func(int64, int64)) error {
+		installs++
+		return nil
+	})
+	problem := errors.New("manifest cannot be repaired")
+	updateRepairInstallation = func(context.Context) error { return problem }
+	if _, err := (musicUpdateProvider{}).Check(context.Background()); !errors.Is(err, problem) || checks != 0 {
+		t.Fatalf("Check proceeded after repair failure: %v, checks=%d", err, checks)
+	}
+	updateRepairInstallation = func(context.Context) error { return nil }
+	candidate, err := (musicUpdateProvider{}).Check(context.Background())
+	if err != nil || candidate == nil {
+		t.Fatalf("Check: %v", err)
+	}
+	updateRepairInstallation = func(context.Context) error { return problem }
+	if err := candidate.Install(context.Background(), nil); !errors.Is(err, problem) || installs != 0 {
+		t.Fatalf("Install proceeded after repair failure: %v, installs=%d", err, installs)
+	}
 }
 
 // settleUpdate 执行主线程任务直到更新进入就绪或失败状态。

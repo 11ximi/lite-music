@@ -35,7 +35,7 @@ PE 节表（基线 → 最终，单位字节）：
 ### 实现
 
 - 安装包改为极薄 NSIS 自解压壳：`SilentInstall silent`、`SetCompressor /SOLID lzma`、`SetCompressorDictSize 8`，不含 MUI2/nsExec/tasklist/WriteUninstaller；只解压载荷到 `$PLUGINSDIR\payload` 后 `ExecWait` 主程序 `--setup`，退出后删除载荷并透传退出码。`/S` 转为 `--silent`，`/D=` 仍由 NSIS 解析为安装目录，因此静默升级命令保持兼容。
-- 安装/卸载引擎现由共享库 `github.com/11ximi/lite-kit/setup` 实现，`internal/setup` 只保留本应用配置适配（exe 名、安装目录、legacy 键与快捷方式、开机自启注册表入口，含 `--minimized` 静默启动参数），仍是纯 Go、不依赖 UI 或 mygo，可在 Linux 单测。安装按 `.mygo-files` 联合清单受管：非 exe 先写、主 exe 最后原子替换，清理历史旧文件名与 legacy 注册表键，保留用户未受管文件，同时刷新安装目录内作为卸载入口的 `Uninstall.exe` 副本；写 HKCU `Uninstall` 项与纯 Go 生成的 `.lnk` 快捷方式，并按需写入 `HKCU\...\Run` 开机自启项。主程序、自动更新状态机、打包工具、原子写盘与主题/字体/i18n 辅助统一复用 lite-kit v0.5.0。
+- 安装/卸载引擎现由共享库 `github.com/11ximi/lite-kit/setup` 实现，`internal/setup` 只保留本应用配置适配（exe 名、安装目录、legacy 键与快捷方式、开机自启注册表入口，含 `--minimized` 静默启动参数），仍是纯 Go、不依赖 UI 或 mygo，可在 Linux 单测。安装按 `.mygo-files` 联合清单受管：非 exe 先写、主 exe 最后原子替换，清理历史旧文件名与 legacy 注册表键，保留用户未受管文件，同时刷新安装目录内作为卸载入口的 `Uninstall.exe` 副本；`.mygo-files` 只列发布包条目，不包含安装器自建的 `Uninstall.exe` 与清单自身，避免 MyGo 自动更新按旧清单清理时删除卸载器；写 HKCU `Uninstall` 项与纯 Go 生成的 `.lnk` 快捷方式，并按需写入 `HKCU\...\Run` 开机自启项。主程序、自动更新状态机、打包工具、原子写盘与主题/字体/i18n 辅助统一复用 lite-kit v0.5.2。更新检查和安装前调用上游 `RepairInstallation`，迁移旧版已安装清单；安装后再次检查，恢复旧更新器已删除的卸载器。补救只适用于注册表安装目录与本进程路径一致的安装，保留现有卸载器、便携版和其他目录；无清单的旧安装不凭空生成受管文件列表，异常清单则中止更新并保留原文。
 - 卸载优先走快速路径：在安装目录仍可访问时把正在运行的主程序移动到临时目录或安装目录的同卷父目录，原地完成清单/目录/注册表/快捷方式清理，再由延时命令删除临时副本；移动失败时才回退到复制 worker 进程。进程检查使用 Toolhelp32 单遍枚举，排除自身 PID，检测到运行中的主程序或旧版进程会返回友好错误，绝不强杀。
 - 图形安装器/卸载器由 `github.com/11ximi/lite-ui/setupui` 提供界面，`internal/app/setup_ui.go` 只做本应用配置与引擎桥接：560×480 无原生标题栏、保留系统三键，浅/深主题跟随设置与系统，支持中英切换、升级识别、目录选择（磁盘根目录自动落到其下的 `LiteMusic` 子目录）、快捷方式与开机自启/静默启动开关、运行中冲突提示与重试、进度与完成页立即启动；设置页语言/外观/开机自启/软件更新分别复用 lite-ui 的 languageui / appearanceui / startupui / updateui 与统一设计 token。`--setup` / `--uninstall` / `--uninstall-worker` 之外的正常启动不注册任何额外路径，携带 `--minimized` 时仅驻留托盘（托盘不可用时回退显示主窗口）。
 - macOS、Linux 不提供该自研安装器；这两个平台的发布方式与之前相同，相关行为未在本次验证。
@@ -103,6 +103,8 @@ PE 节表（基线 → 最终，单位字节）：
 结果仍在微秒级，远低于 16.7 ms 帧预算；无窗口基准的波动来自共享主机调度，不足以判断小幅差异。
 
 ## 行为回归与未验证项
+
+- 旧安装自动更新兼容补救：本次 `make check` 全部通过（含 NSIS 编译测试、全量测试与六平台构建）；上游 [lite-kit #5](https://github.com/11ximi/lite-kit/pull/5) 的 Windows/Linux 实际签名更新互操作 [CI](https://github.com/11ximi/lite-kit/actions/runs/52211697941) 通过，复现旧清单删除卸载器并验证新进程可恢复，以及迁移后卸载器保留、篡改包仍被拒绝。本机 Windows 以假注册信息在 `D:\tmp\LiteUpdateRecovery` 运行恢复测试通过；用户原故障机器的启动异常与完整托盘/自动重启链路仍未验证。
 
 - `internal/setup` 适配层与上游 lite-kit/lite-ui 单测覆盖清单校验、原子安装/升级、进程冲突、快捷方式/注册表/开机自启与静默启动、快速自移动卸载与失败回退；`tools/ci` 覆盖薄 NSIS 脚本约束、清单收集、构建参数与本机 `makensis` 编译；`internal/app/setup_ui_test.go` 覆盖安装/升级/目录切换/冲突重试/卸载选项/开机自启开关/语言切换与浅深主题帧图，`internal/app/auto_start_test.go` 覆盖设置页开机自启与静默启动开关、失败回退与帧图。
 - `internal/app/performance_test.go` 覆盖隐藏后延迟裁剪只执行一次、重新显示后取消过期裁剪。

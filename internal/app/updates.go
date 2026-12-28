@@ -9,6 +9,8 @@ import (
 
 	kitupdater "github.com/11ximi/lite-kit/updater"
 	"github.com/egoist/mygo"
+
+	"github.com/11ximi/lite-music/internal/setup"
 )
 
 // 自动更新：底层复用 github.com/11ximi/lite-kit/updater 状态机。
@@ -44,9 +46,20 @@ var (
 	updateInstall = func(ctx context.Context, up *mygo.Update, progress func(downloaded, total int64)) error {
 		return up.Install(ctx, progress)
 	}
-	updateRelaunch   = func() { mygo.App.Relaunch() }
-	updateRolledBack = func() string { return mygo.Updater.RolledBack() }
+	updateRelaunch           = func() { mygo.App.Relaunch() }
+	updateRolledBack         = func() string { return mygo.Updater.RolledBack() }
+	updateConfirmStart       = func() { mygo.Updater.ConfirmStart() }
+	updateRepairInstallation = setup.RepairInstallation
 )
+
+// confirmUpdateAfterMinimizedStart 在静默启动完成初始化后确认更新。
+// MyGo 的回退判定只认首个窗口显示或正常退出；静默启动不会显示窗口，
+// 需主动确认，避免之后被系统结束或异常退出导致下次启动被误判回退。
+func confirmUpdateAfterMinimizedStart(minimized, trayReady bool) {
+	if minimized && trayReady {
+		updateConfirmStart()
+	}
+}
 
 type musicUpdateProvider struct{}
 
@@ -54,6 +67,9 @@ func (musicUpdateProvider) Enabled() bool      { return updateEnabled() }
 func (musicUpdateProvider) RolledBack() string { return updateRolledBack() }
 
 func (musicUpdateProvider) Check(ctx context.Context) (*kitupdater.Candidate, error) {
+	if err := updateRepairInstallation(ctx); err != nil {
+		return nil, fmt.Errorf("repairing installed update files: %w", err)
+	}
 	up, err := updateCheck(ctx)
 	if err != nil || up == nil {
 		return nil, err
@@ -62,7 +78,13 @@ func (musicUpdateProvider) Check(ctx context.Context) (*kitupdater.Candidate, er
 		Version: up.Version,
 		Notes:   up.Notes,
 		Install: func(ctx context.Context, progress func(done, total int64)) error {
-			return updateInstall(ctx, up, progress)
+			if err := updateRepairInstallation(ctx); err != nil {
+				return fmt.Errorf("repairing installed update files: %w", err)
+			}
+			if err := updateInstall(ctx, up, progress); err != nil {
+				return err
+			}
+			return updateRepairInstallation(ctx)
 		},
 	}, nil
 }
