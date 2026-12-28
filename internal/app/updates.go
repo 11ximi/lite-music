@@ -44,9 +44,19 @@ var (
 	updateInstall = func(ctx context.Context, up *mygo.Update, progress func(downloaded, total int64)) error {
 		return up.Install(ctx, progress)
 	}
-	updateRelaunch   = func() { mygo.App.Relaunch() }
-	updateRolledBack = func() string { return mygo.Updater.RolledBack() }
+	updateRelaunch     = func() { mygo.App.Relaunch() }
+	updateRolledBack   = func() string { return mygo.Updater.RolledBack() }
+	updateConfirmStart = func() { mygo.Updater.ConfirmStart() }
 )
+
+// confirmUpdateAfterMinimizedStart 在静默启动完成初始化后确认更新。
+// MyGo 的回退判定只认首个窗口显示或正常退出；静默启动不会显示窗口，
+// 需主动确认，避免之后被系统结束或异常退出导致下次启动被误判回退。
+func confirmUpdateAfterMinimizedStart(minimized, trayReady bool) {
+	if minimized && trayReady {
+		updateConfirmStart()
+	}
+}
 
 type musicUpdateProvider struct{}
 

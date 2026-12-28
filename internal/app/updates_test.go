@@ -31,6 +31,23 @@ func fakeUpdates(t *testing.T, enabled bool, check func(context.Context) (*mygo.
 	updateRelaunch = func() {}
 }
 
+// 静默启动不显示窗口，托盘就绪后必须主动确认更新；普通启动与托盘不可用时由窗口显示确认。
+func TestMinimizedStartConfirmsUpdate(t *testing.T) {
+	realConfirm := updateConfirmStart
+	t.Cleanup(func() { updateConfirmStart = realConfirm })
+	calls := 0
+	updateConfirmStart = func() { calls++ }
+	confirmUpdateAfterMinimizedStart(false, true)
+	confirmUpdateAfterMinimizedStart(true, false)
+	if calls != 0 {
+		t.Fatalf("confirmed %d times before a tray-only start was ready", calls)
+	}
+	confirmUpdateAfterMinimizedStart(true, true)
+	if calls != 1 {
+		t.Fatalf("confirmed %d times on a tray-only start, want 1", calls)
+	}
+}
+
 // settleUpdate 执行主线程任务直到更新进入就绪或失败状态。
 func settleUpdate(t *testing.T, a *app, ch chan func()) {
 	t.Helper()

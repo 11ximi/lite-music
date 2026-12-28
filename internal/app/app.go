@@ -734,6 +734,8 @@ func RunWithOptions(opts RunOptions) error {
 		mygo.App.OnWillQuit(func(*mygo.QuitEvent) {
 			hideTrimmer.Close()
 		})
+		// 静默启动不显示窗口，托盘就绪后主动确认更新，避免之后异常结束触发回退。
+		confirmUpdateAfterMinimizedStart(opts.Minimized, a.tray != nil)
 	})
 	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) {
 		a.quitting = true

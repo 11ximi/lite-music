@@ -218,8 +218,8 @@ func TestInstallFreshAndUninstallClean(t *testing.T) {
 	if got := readFile(t, filepath.Join(dir, "licenses", "nested", "NOTICE.txt")); got != "notice-v1" {
 		t.Fatalf("nested file = %q", got)
 	}
-	if got := readFile(t, filepath.Join(dir, ManifestName)); !strings.Contains(got, ".mygo-files") || !strings.Contains(got, "licenses") || !strings.Contains(got, UninstallExeName) {
-		t.Fatalf("manifest = %q", got)
+	if got := readFile(t, filepath.Join(dir, ManifestName)); got != AppExeName+"\nlicenses\n" {
+		t.Fatalf("manifest = %q, want only the release entries", got)
 	}
 	if !fake.registryOn || fake.info.Dir != dir || fake.info.Version != "1.2.3" || !strings.Contains(fake.info.Exe, AppExeName) {
 		t.Fatalf("registry info: %+v on=%v", fake.info, fake.registryOn)
@@ -296,7 +296,7 @@ func TestInstallUpgradeRemovesLegacyAndBlockedByRunning(t *testing.T) {
 	writeTestFile(t, filepath.Join(dir, "obsolete.txt"), "old")
 	writeTestFile(t, filepath.Join(dir, "Lite.exe"), "legacy")
 	writeTestFile(t, filepath.Join(dir, "Uninstall.exe"), "old-uninstaller")
-	writeTestFile(t, filepath.Join(dir, ManifestName), AppExeName+"\nobsolete.txt\n")
+	writeTestFile(t, filepath.Join(dir, ManifestName), AppExeName+"\nobsolete.txt\n"+UninstallExeName+"\n"+ManifestName+"\n")
 	writeTestFile(t, filepath.Join(dir, "user-notes.txt"), "keep")
 
 	fake.running = []RunningProcess{{PID: 42, Path: filepath.Join(dir, AppExeName)}}
@@ -327,6 +327,9 @@ func TestInstallUpgradeRemovesLegacyAndBlockedByRunning(t *testing.T) {
 	}
 	if got := readFile(t, filepath.Join(dir, "user-notes.txt")); got != "keep" {
 		t.Fatalf("unmanaged user file should survive upgrade: %q", got)
+	}
+	if got := readFile(t, filepath.Join(dir, ManifestName)); got != AppExeName+"\nlicenses\n" {
+		t.Fatalf("manifest after upgrade = %q, want only the release entries", got)
 	}
 	// 卸载只删受管文件，保留 user-notes.txt 与空目录不会被强行清空。
 	if err := eng.Uninstall(Options{Mode: ModeUninstall, Dir: dir}, nil); err != nil {

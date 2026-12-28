@@ -4,6 +4,11 @@ Lite Music 的变更记录在这里。版本遵循 [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+### Fixed
+
+- 静默启动（`--minimized`）完成托盘初始化后主动确认已安装的更新，避免启动后未显示窗口就被系统结束导致下次启动误回退到旧版本。
+- 升级 lite-kit v0.5.1：安装器写出的 `.mygo-files` 只包含发布包条目，避免自动更新确认后把 `Uninstall.exe` 当作旧版本文件删除。
+
 ## [0.6.13] - 2026-12-27
 
 ### Fixed
