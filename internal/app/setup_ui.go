@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	kitsetup "github.com/11ximi/lite-kit/setup"
 	kittheme "github.com/11ximi/lite-kit/theme"
 	"github.com/11ximi/lite-ui/setupui"
 
@@ -103,6 +104,18 @@ func buildSetupUIConfig(opts setup.Options, eng setupEngine, cfg settings) setup
 			return ""
 		},
 	}
+}
+
+// BuildSetupUIConfig constructs the interactive setupui.Config for appkit.HandleSetupCLI.
+func BuildSetupUIConfig(opts kitsetup.Options, eng *kitsetup.Engine) setupui.Config {
+	setup.SetVersion(appVersion())
+	st := loadSettings()
+	i18n.SetLanguage(i18n.Resolve(st.Language, systemLanguages()))
+	cfg := buildSetupUIConfig(opts, nil, st)
+	if eng != nil {
+		cfg.Engine = setupui.NewKitEngine(eng)
+	}
+	return cfg
 }
 
 // runSetupWindow 启动由 lite-ui/setupui 驱动的统一原生安装或卸载窗口。
