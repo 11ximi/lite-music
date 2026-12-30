@@ -34,7 +34,10 @@ type iconPalette struct {
 	beamTop, beamMid, beamBot string
 
 	vertHiOpacity   string
+	beamHiColor     string
 	beamHiOpacity   string
+	beamHiWidth     string
+	beamHiCentered  bool
 	footShadowColor string
 	vertShadowColor string
 	beamGlowColor   string
@@ -42,48 +45,53 @@ type iconPalette struct {
 }
 
 type iconSpec struct {
-	document   string
-	output     string
-	trayOutput string
-	palette    iconPalette
+	document      string
+	output        string
+	appIconOutput string
+	trayOutput    string
+	palette       iconPalette
 }
 
 var (
-	// 正式版（方案 C · 柔折 L 播放）：Arc Neutral 深青墨超椭圆底板 + 暖白柔润折带 L + 暖珊瑚播放臂。
+	// 正式版（方案 B · 柔折 L 播放 · Lite 家族蓝）：天空蓝超椭圆底板 + 纯白柔润折带 L + 深炭黑播放臂配淡天蓝高光条，
+	// 与 Lite IME / Lite Clip / Lite WSL 保持同一视觉家族。
 	prodPalette = iconPalette{
-		plateTop:             "#293A40",
-		plateMid:             "#1B262B",
-		plateBot:             "#12181B",
-		plateRimTop:          "#F2FFFE",
+		plateTop:             "#64A7F4",
+		plateMid:             "#4B8CE0",
+		plateBot:             "#3570C9",
+		plateRimTop:          "#FFFFFF",
 		plateRimMid:          "#FFFFFF",
 		plateRimBot:          "#FFFFFF",
 		plateOuterStroke:     "#000000",
 		plateOuterOpacity:    "0",
-		ambientTopColor:      "#98DDD7",
-		ambientTopOpacity:    "0.14",
-		ambientAccentColor:   "#F26652",
-		ambientAccentOpacity: "0.24",
-		plateShadowColor:     "#070B0D",
-		plateShadowOpacity:   "0.36",
+		ambientTopColor:      "#B5DCFF",
+		ambientTopOpacity:    "0.20",
+		ambientAccentColor:   "#2A5CB0",
+		ambientAccentOpacity: "0.14",
+		plateShadowColor:     "#102C60",
+		plateShadowOpacity:   "0.28",
 
 		vertTop: "#FFFFFF",
-		vertMid: "#F1EEE8",
-		vertBot: "#D4D1CB",
+		vertMid: "#F5F9FF",
+		vertBot: "#E6EFFB",
 
-		footLow: "#B9C0C2",
-		footMid: "#DFE3E2",
-		footHi:  "#F8F6F2",
+		footLow: "#C5D6EE",
+		footMid: "#E1ECFA",
+		footHi:  "#F7FAFF",
 
-		beamTop: "#FF8C6E",
-		beamMid: "#F05142",
-		beamBot: "#C82D2B",
+		beamTop: "#3A4356",
+		beamMid: "#272E3C",
+		beamBot: "#181C26",
 
-		vertHiOpacity:   "0.72",
-		beamHiOpacity:   "0.46",
-		footShadowColor: "#05090B",
-		vertShadowColor: "#091114",
-		beamGlowColor:   "#8C1D1B",
-		markShadowAlpha: "0.46",
+		vertHiOpacity:   "0.80",
+		beamHiColor:     "#85C4FF",
+		beamHiOpacity:   "0.96",
+		beamHiWidth:     "26",
+		beamHiCentered:  true,
+		footShadowColor: "#102C60",
+		vertShadowColor: "#123166",
+		beamGlowColor:   "#0D1B36",
+		markShadowAlpha: "0.32",
 	}
 
 	// 开发版：Arc 暖纸陶瓷超椭圆底板 + 深青炭折带 L + 琥珀橙播放臂，在任务栏与 Dock 一眼区分正式版。
@@ -116,7 +124,10 @@ var (
 		beamBot: "#DC4C0E",
 
 		vertHiOpacity:   "0.24",
+		beamHiColor:     "#FFFFFF",
 		beamHiOpacity:   "0.46",
+		beamHiWidth:     "10",
+		beamHiCentered:  false,
 		footShadowColor: "#141A20",
 		vertShadowColor: "#0B1015",
 		beamGlowColor:   "#B45309",
@@ -126,10 +137,11 @@ var (
 
 var icons = []iconSpec{
 	{
-		document:   "icon/AppIcon.icon",
-		output:     "resources/icon.png",
-		trayOutput: "internal/app/tray/tray.png",
-		palette:    prodPalette,
+		document:      "icon/AppIcon.icon",
+		output:        "resources/icon.png",
+		appIconOutput: "internal/app/tray/app-icon.png",
+		trayOutput:    "internal/app/tray/tray.png",
+		palette:       prodPalette,
 	},
 	{
 		document: "icon/AppIcon-dev.icon",
@@ -163,15 +175,22 @@ func main() {
 			}
 		}
 
-		// Windows / Linux 主图标：1024×1024 三端统一超椭圆底板，留出 68px 柔和投影安全区。
-		if err := renderSVGToPNG(desktopIconSVG(ic.palette, 68, 1.0, true), ic.output, 1024); err != nil {
+		// Windows / Linux 主图标：1024×1024 统一超椭圆底板（32px 边距对齐 Lite IME / Clip / WSL 的 8/256 比例）。
+		if err := renderSVGToPNG(desktopIconSVG(ic.palette, 32, 1.04, true), ic.output, 1024); err != nil {
 			log.Fatal(err)
 		}
 
-		// Windows / Linux 通知区域托盘图标：64×64 紧凑超椭圆徽章（去掉外投影、微放大主体），
+		// 内嵌应用图标（安装器与关于页使用，256×256）。
+		if ic.appIconOutput != "" {
+			if err := renderSVGToPNG(desktopIconSVG(ic.palette, 32, 1.04, true), ic.appIconOutput, 256); err != nil {
+				log.Fatal(err)
+			}
+		}
+
+		// Windows / Linux 通知区域托盘图标：64×64 全铺满紧凑超椭圆徽章（0 边距对齐 Lite Clip / IME / WSL 小图），
 		// 在深浅任务栏 16px/24px 均保持清晰边界与高辨识度。
 		if ic.trayOutput != "" {
-			if err := renderSVGToPNG(desktopIconSVG(ic.palette, 20, 1.12, false), ic.trayOutput, 64); err != nil {
+			if err := renderSVGToPNG(desktopIconSVG(ic.palette, 0, 1.15, false), ic.trayOutput, 64); err != nil {
 				log.Fatal(err)
 			}
 		}
@@ -347,15 +366,27 @@ func foldedMarkParts(p iconPalette, scale, dx float64, withShadows bool) (defs, 
     <stop offset="100%%" stop-color="#FFFFFF" stop-opacity="0"/>
   </linearGradient>
   <linearGradient id="beamHi" x1="485" y1="348" x2="732" y2="490" gradientUnits="userSpaceOnUse">
-    <stop offset="0%%" stop-color="#FFFFFF" stop-opacity="%s"/>
-    <stop offset="100%%" stop-color="#FFFFFF" stop-opacity="0.04"/>
+    <stop offset="0%%" stop-color="%s" stop-opacity="%s"/>
+    <stop offset="100%%" stop-color="%s" stop-opacity="%s"/>
   </linearGradient>%s`,
 		p.footLow, p.footMid, p.footHi,
 		p.vertTop, p.vertMid, p.vertBot,
 		p.beamTop, p.beamMid, p.beamBot,
-		p.vertHiOpacity, p.beamHiOpacity,
+		p.vertHiOpacity,
+		p.beamHiColor, p.beamHiOpacity,
+		p.beamHiColor, func() string {
+			if p.beamHiCentered {
+				return "0.86"
+			}
+			return "0.04"
+		}(),
 		shadowDefs,
 	)
+
+	beamLine := `<line x1="490" y1="344" x2="726" y2="480" stroke="url(#beamHi)" stroke-width="10" stroke-linecap="round"/>`
+	if p.beamHiCentered {
+		beamLine = fmt.Sprintf(`<line x1="516" y1="386" x2="702" y2="493" stroke="url(#beamHi)" stroke-width="%s" stroke-linecap="round"/>`, p.beamHiWidth)
+	}
 
 	body = fmt.Sprintf(`<g%s>
   <!-- 1) Lower ascending arm of the folded L -->
@@ -369,16 +400,17 @@ func foldedMarkParts(p iconPalette, scale, dx float64, withShadows bool) (defs, 
   </g>
   <line x1="304" y1="274" x2="304" y2="720" stroke="url(#vertHi)" stroke-width="10" stroke-linecap="round"/>
 
-  <!-- 3) Floating coral/amber Play arm completing the equilateral Play mark -->
+  <!-- 3) Floating Play arm completing the equilateral Play mark -->
   <g%s>
     <path d="%s" fill="url(#beam)"/>
   </g>
-  <line x1="490" y1="344" x2="726" y2="480" stroke="url(#beamHi)" stroke-width="10" stroke-linecap="round"/>
+  %s
 </g>`,
 		transform,
 		footFilterAttr, footPath,
 		vertFilterAttr, vertPath,
 		beamFilterAttr, beamPath,
+		beamLine,
 	)
 	return defs, body
 }

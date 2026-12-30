@@ -36,7 +36,7 @@
   </g>
   <line x1="304" y1="274" x2="304" y2="720" stroke="url(#vertHi)" stroke-width="10" stroke-linecap="round"/>
 
-  <!-- 3) Floating coral/amber Play arm completing the equilateral Play mark -->
+  <!-- 3) Floating Play arm completing the equilateral Play mark -->
   <g>
     <path d="M 512.95 317.74 L 762.95 461.74 A 58 58 0 0 1 705.05 562.26 L 455.05 418.26 A 58 58 0 0 1 512.95 317.74 Z" fill="url(#beam)"/>
   </g>
