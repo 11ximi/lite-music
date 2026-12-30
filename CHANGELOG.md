@@ -4,6 +4,16 @@ Lite Music 的变更记录在这里。版本遵循 [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+## [0.6.17] - 2026-12-30
+
+### Changed
+
+- 统一应用图标（`resources/icon.png`）、安装器内嵌图标（`internal/app/tray/app-icon.png`）、系统托盘图标（`internal/app/tray/tray.png`）与 macOS `AppIcon.icon` 分层配色至 Lite 家族天空蓝视觉体系：保留标志性「柔折 L 播放」几何，采用天空蓝超椭圆底板、纯白折带与深炭黑播放臂配淡天蓝高光条，并对齐桌面/托盘外边距比例（[#105](https://github.com/11ximi/lite-music/pull/105)）。
+
+### Notes
+
+- 已通过 `go run ./tools/ci version`、`gofmt`、`go vet ./...`、`go tool mygo vet .`、托盘与安装器单测及六平台无 cgo 交叉编译，并在 Windows 11 实机确认托盘与可执行文件内嵌图标效果；Windows 已安装旧版若桌面快捷方式仍显示旧图标，受系统 `iconcache_*.db` 缓存影响，刷新图标缓存或重启资源管理器即可更新。
+
 ## [0.6.16] - 2026-12-28
 
 ### Added
