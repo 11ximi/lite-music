@@ -4,6 +4,16 @@ Lite Music 的变更记录在这里。版本遵循 [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+## [0.6.18] - 2026-12-30
+
+### Changed
+
+- 升级基础库依赖至 `github.com/11ximi/lite-kit v0.6.1`（[#107](https://github.com/11ximi/lite-music/pull/107)、[lite-kit #6](https://github.com/11ximi/lite-kit/pull/6)），接入按内容哈希的 Windows Shell 图标缓存自动刷新机制：安装、覆盖升级及自动更新后自动提取内嵌图标生成 `app-icon-<hash>.ico`，仅在图标变化时更新已存在的桌面/开始菜单快捷方式与 `DisplayIcon` 并触发 `SHChangeNotify`，避免旧图标残留缓存，卸载时同步清理。
+
+### Notes
+
+- 上游 `lite-kit v0.6.1` 已在 `ubuntu-24.04` 与 `windows-2022` 通过真实 MyGo 自动更新互操作测试；本仓库已通过 `go run ./tools/ci version`、`go vet` 及 CI 全量检查。
+
 ## [0.6.17] - 2026-12-30
 
 ### Changed
