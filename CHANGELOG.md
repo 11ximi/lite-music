@@ -4,6 +4,16 @@ Lite Music 的变更记录在这里。版本遵循 [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+## [0.6.20] - 2026-12-31
+
+### Fixed
+
+- 托盘菜单的喜欢项按当前状态只显示「喜欢」或「取消喜欢」，不再把两种状态写在同一行文案里。
+
+### Notes
+
+- 已通过 `go run ./tools/ci version`、`go vet ./...`、全量测试与 CI；Windows 真机托盘观感待安装包验收。
+
 ## [0.6.19] - 2026-12-31
 
 ### Changed
