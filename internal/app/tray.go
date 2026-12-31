@@ -106,12 +106,11 @@ func (a *app) refreshTray() {
 
 // trayPanelModel 返回共享 Arc 托盘面板的快照。
 func (a *app) trayPanelModel() trayui.Panel {
-	name := mygo.App.Name()
 	tr := a.pl.Current()
 
 	sections := []trayui.Section{{
 		Rows: []trayui.Row{
-			{Key: "open", Label: Tf("Open %s", name), OnClick: a.showMain},
+			{Key: "open", Label: T("Open"), OnClick: a.showMain},
 		},
 	}}
 
@@ -168,7 +167,7 @@ func (a *app) trayPanelModel() trayui.Panel {
 			}},
 		}},
 		trayui.Section{Rows: []trayui.Row{
-			{Key: "quit", Icon: "power", Label: Tf("Quit %s", name), OnClick: func() { mygo.App.Quit() }},
+			{Key: "quit", Icon: "power", Label: T("Quit"), OnClick: func() { mygo.App.Quit() }},
 		}},
 	)
 

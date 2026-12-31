@@ -6,7 +6,7 @@ var zhCN = map[string]string{
 	"Locate Current Song":          "定位当前歌曲",
 	"When Closing the Main Window": "关闭主窗口时",
 	"Ask Every Time":               "每次询问",
-	"Quit":                         "退出程序",
+	"Quit":                         "退出",
 	"Minimize to Tray":             "最小化到托盘",
 	"The tray is unavailable. The window will stay open.": "托盘不可用，窗口将保持打开。",
 	"Close the Main Window?":                              "关闭主窗口？",
