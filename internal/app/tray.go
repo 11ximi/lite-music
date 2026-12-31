@@ -120,10 +120,14 @@ func (a *app) trayPanelModel() trayui.Panel {
 		lib := a.trackLib(tr)
 		canLike := lib != nil && lib.canLike(tr)
 		liked := canLike && a.isLiked(tr)
+		likeLabel := T("Like")
+		if liked {
+			likeLabel = T("Unlike")
+		}
 		playbackRows = append(playbackRows, trayui.Row{
 			Key:      "like",
 			Icon:     "heart",
-			Label:    T("Like/Unlike"),
+			Label:    likeLabel,
 			Checked:  liked,
 			Disabled: !canLike,
 			OnClick: func() {

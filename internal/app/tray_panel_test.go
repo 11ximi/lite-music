@@ -48,6 +48,18 @@ func TestTrayPanelReflectsPlaybackAndLyrics(t *testing.T) {
 		t.Fatal("panel without a track should still carry action rows")
 	}
 
+	// 喜欢行按当前状态只显示一个动作词，不把两种状态写在同一标签里。
+	if row := trayRow(t, p, "like"); row.Label != T("Like") {
+		t.Fatalf("unliked row label = %q, want %q", row.Label, T("Like"))
+	}
+	if a.library.liked == nil {
+		a.library.liked = map[string]bool{}
+	}
+	a.library.liked["t1"] = true
+	if row := trayRow(t, a.trayPanelModel(), "like"); row.Label != T("Unlike") || !row.Checked {
+		t.Fatalf("liked row wrong: %+v", row)
+	}
+
 	// 桌面歌词关闭时锁定行禁用。
 	lyrics := trayRow(t, p, "desktop-lyrics")
 	if !lyrics.Switch || lyrics.Checked {
