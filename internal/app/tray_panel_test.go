@@ -3,8 +3,6 @@ package app
 import (
 	"testing"
 
-	"github.com/egoist/mygo"
-
 	"github.com/11ximi/lite-ui/trayui"
 
 	"github.com/11ximi/lite-music/internal/music"
@@ -41,7 +39,7 @@ func TestTrayPanelReflectsPlaybackAndLyrics(t *testing.T) {
 
 	p := a.trayPanelModel()
 	open := trayRow(t, p, "open")
-	if open.Label != Tf("Open %s", mygo.App.Name()) || open.OnClick == nil {
+	if open.Label != T("Open") || open.OnClick == nil {
 		t.Fatalf("open row wrong: %+v", open)
 	}
 	if len(newTestApp().trayPanelModel().Sections) == 0 {
