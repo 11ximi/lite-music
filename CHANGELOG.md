@@ -4,6 +4,16 @@ Lite Music 的变更记录在这里。版本遵循 [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+## [0.6.19] - 2026-12-31
+
+### Changed
+
+- 托盘右键菜单改为紧凑操作菜单：移除顶部应用名/状态与正在播放媒体区（歌名及上一首 / 播放暂停 / 下一首），只保留打开、喜欢、桌面歌词、设置与退出等操作行；升级 `lite-ui` 至 v0.9.0，面板宽度收紧至 248 DIP、行高 28 DIP，Linux 原生菜单同步只保留操作项。
+
+### Notes
+
+- 已通过 `go run ./tools/ci version`、`go vet ./...`、`go tool mygo vet .` 与全量测试；Windows 真机托盘 Flyout 观感与交互待安装包验收。
+
 ## [0.6.18] - 2026-12-30
 
 ### Changed
