@@ -78,8 +78,7 @@ func (a *app) applyTray() {
 			Tokens: func(dark bool) litetokens.Tokens {
 				return litetokens.ForMode(a.settings.Appearance, dark, a.settings.AccentColor)
 			},
-			Font:  interfaceFontStack(a.settings.InterfaceFont),
-			Width: 304,
+			Font: interfaceFontStack(a.settings.InterfaceFont),
 		})
 		// Windows 左键打开窗口，右键打开共享 Arc 托盘面板；Linux 使用同一快照生成的原生菜单。
 		t.OnClick(a.showMain)
@@ -109,34 +108,6 @@ func (a *app) refreshTray() {
 func (a *app) trayPanelModel() trayui.Panel {
 	name := mygo.App.Name()
 	tr := a.pl.Current()
-	playing := a.pl.Playing()
-	status := T("Not Playing")
-	media := &trayui.Media{
-		Title:         T("Not Playing"),
-		Playing:       playing,
-		Empty:         tr == nil,
-		PreviousLabel: T("Previous"),
-		PlayLabel:     T("Play/Pause"),
-		PauseLabel:    T("Play/Pause"),
-		NextLabel:     T("Next"),
-		OnPrevious: func() {
-			a.pl.Prev()
-			a.redraw()
-		},
-		OnPlayPause: func() {
-			a.pl.TogglePlay()
-			a.redraw()
-		},
-		OnNext: func() {
-			a.pl.Next()
-			a.redraw()
-		},
-	}
-	if tr != nil {
-		status = T("Now Playing")
-		media.Title = tr.Name
-		media.Subtitle = tr.ArtistNames()
-	}
 
 	sections := []trayui.Section{{
 		Rows: []trayui.Row{
@@ -197,11 +168,5 @@ func (a *app) trayPanelModel() trayui.Panel {
 		}},
 	)
 
-	return trayui.Panel{
-		AppName:  name,
-		AppIcon:  trayColor,
-		Status:   status,
-		Media:    media,
-		Sections: sections,
-	}
+	return trayui.Panel{Sections: sections}
 }

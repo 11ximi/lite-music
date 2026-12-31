@@ -3,6 +3,8 @@ package app
 import (
 	"testing"
 
+	"github.com/egoist/mygo"
+
 	"github.com/11ximi/lite-ui/trayui"
 
 	"github.com/11ximi/lite-music/internal/music"
@@ -38,23 +40,12 @@ func TestTrayPanelReflectsPlaybackAndLyrics(t *testing.T) {
 	a.settings.DesktopLyricsLocked = false
 
 	p := a.trayPanelModel()
-	if p.AppName == "" || p.Media == nil {
-		t.Fatalf("panel missing header/media: %+v", p)
-	}
-	if p.Media.Title != "Song A" || p.Media.Subtitle != "Artist B" || p.Media.Empty || !p.Media.Playing {
-		t.Fatalf("media block wrong: %+v", p.Media)
-	}
-	if p.Media.OnPrevious == nil || p.Media.OnPlayPause == nil || p.Media.OnNext == nil {
-		t.Fatal("media transport callbacks missing")
-	}
 	open := trayRow(t, p, "open")
-	if open.Label != Tf("Open %s", p.AppName) || open.OnClick == nil {
+	if open.Label != Tf("Open %s", mygo.App.Name()) || open.OnClick == nil {
 		t.Fatalf("open row wrong: %+v", open)
 	}
-	// 没有当前曲目时标题占位并禁用传输按钮。
-	empty := newTestApp().trayPanelModel()
-	if empty.Media == nil || !empty.Media.Empty || empty.Media.Title != T("Not Playing") {
-		t.Fatalf("empty media block wrong: %+v", empty.Media)
+	if len(newTestApp().trayPanelModel().Sections) == 0 {
+		t.Fatal("panel without a track should still carry action rows")
 	}
 
 	// 桌面歌词关闭时锁定行禁用。
