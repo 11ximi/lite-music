@@ -4,6 +4,17 @@ Lite Music 的变更记录在这里。版本遵循 [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+## [0.6.21] - 2026-12-31
+
+### Changed
+
+- 托盘面板宽度改为按内容自适应（最小 168 DIP、最大 248 DIP，`lite-ui v0.10.0`），不再固定占满右侧空白。
+- 托盘操作项「打开 Lite Music」「退出 Lite Music」精简为「打开」「退出」，中文 `Quit` 文案同步为「退出」。
+
+### Notes
+
+- 已通过 `go run ./tools/ci version`、`go vet ./...` 与全量测试；Windows 真机托盘宽度与观感待安装包验收。
+
 ## [0.6.20] - 2026-12-31
 
 ### Fixed
