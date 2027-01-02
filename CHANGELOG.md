@@ -4,6 +4,18 @@ Lite Music 的变更记录在这里。版本遵循 [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+## [0.6.22] - 2027-01-02
+
+### Changed
+
+- 托盘面板接入 `lite-ui v0.11.1` 的统一 Lite 家族骨架（`trayui.FamilyPanel`）：显示窗口 → 喜欢/取消喜欢、显示桌面歌词（开关）→ 设置… → 退出。
+- 移除托盘中的锁定/解锁桌面歌词行；锁定仍可在桌面歌词工具条与设置中操作。
+- 无图标行保留图标列对齐，含快捷键/提示的行悬停与点击覆盖整行。
+
+### Notes
+
+- 已通过 `go vet ./...`、`go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.15 vet .` 与 `internal/app`、`internal/i18n` 测试；CI 执行全量测试，Windows 真机托盘观感待安装包验收。
+
 ## [0.6.21] - 2026-12-31
 
 ### Changed
