@@ -1239,9 +1239,9 @@ func settingsNavGroups(sections []settingsSection) []settingsNavGroup {
 		key, label string
 		ids        []string
 	}{
-		{"preferences", "Preferences", []string{"general", "appearance", "playback", "desktop-lyrics", "notch"}},
+		{"playback", "Playback & lyrics", []string{"playback", "desktop-lyrics", "notch"}},
 		{"content", "Content & Sources", []string{"sources", "podcasts", "cache"}},
-		{"advanced", "Advanced", []string{"shortcuts", "experiments"}},
+		{"app", "App settings", []string{"general", "appearance", "shortcuts", "experiments"}},
 	}
 	byID := make(map[string]settingsSection, len(sections))
 	for _, sec := range sections {
