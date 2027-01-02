@@ -4,6 +4,16 @@ Lite Music 的变更记录在这里。版本遵循 [Semantic Versioning](https:/
 
 ## [Unreleased]
 
+## [0.6.23] - 2027-01-02
+
+### Changed
+
+- 设置侧栏分组对齐 Lite 家族结构：**播放与歌词**（播放、桌面歌词、灵动岛）、**内容与来源**（音源、播客、缓存）、**应用设置**（通用、外观、快捷键、实验性功能）。
+
+### Notes
+
+- 已通过 `go run ./tools/ci version`、`go vet ./...` 与全量测试；Windows 真机设置观感待安装包验收。
+
 ## [0.6.22] - 2027-01-02
 
 ### Changed
