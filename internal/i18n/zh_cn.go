@@ -395,6 +395,8 @@ var zhCN = map[string]string{
 	"See All":                       "查看全部",
 	"Select All":                    "全选",
 	"Services":                      "服务",
+	"Playback & lyrics":             "播放与歌词",
+	"App settings":                  "应用设置",
 	"Settings":                      "设置",
 	"Notifications":                 "通知",
 	"No notifications":              "暂无通知",
