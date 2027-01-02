@@ -5,10 +5,7 @@
   "version": "0.6.22",
   "license": "AGPL-3.0",
   "out": "dist",
-  "resourcesExclude": [
-    "icon.png",
-    "icon-dev.png"
-  ],
+  "resourcesExclude": ["icon.png", "icon-dev.png"],
   "updates": {
     "publicKey": "qujpi2qTmn/SKe6asgHLqEhtlyCxZGfxTmkAPlG572I=",
     "github": "11ximi/lite-music",
@@ -25,11 +22,7 @@
   },
   "linux": {
     "comment": "Lite Music player",
-    "categories": [
-      "AudioVideo",
-      "Audio",
-      "Player"
-    ],
+    "categories": ["AudioVideo", "Audio", "Player"],
     "webview": false
   }
 }
