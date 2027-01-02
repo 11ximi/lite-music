@@ -104,16 +104,12 @@ func (a *app) refreshTray() {
 	}
 }
 
-// trayPanelModel 返回共享 Arc 托盘面板的快照。
+// trayPanelModel 返回共享 Arc 托盘面板的快照：使用 Lite 家族统一骨架
+// （显示窗口 → 专属区 → 设置… → 退出），专属区只保留喜欢与桌面歌词开关。
 func (a *app) trayPanelModel() trayui.Panel {
 	tr := a.pl.Current()
 
-	sections := []trayui.Section{{
-		Rows: []trayui.Row{
-			{Key: "open", Label: T("Open"), OnClick: a.showMain},
-		},
-	}}
-
+	var extra []trayui.Section
 	var playbackRows []trayui.Row
 	if tr != nil {
 		lib := a.trackLib(tr)
@@ -136,40 +132,30 @@ func (a *app) trayPanelModel() trayui.Panel {
 		})
 	}
 	if desktopLyricsAvailable() {
-		lockLabel := T("Lock Desktop Lyrics")
-		if a.settings.DesktopLyricsLocked {
-			lockLabel = T("Unlock Desktop Lyrics")
-		}
-		playbackRows = append(playbackRows,
-			trayui.Row{
-				Key:     "desktop-lyrics",
-				Label:   T("Show Desktop Lyrics"),
-				Switch:  true,
-				Checked: a.settings.DesktopLyrics,
-				OnClick: func() { a.setDesktopLyrics(!a.settings.DesktopLyrics) },
-			},
-			trayui.Row{
-				Key:      "lyrics-lock",
-				Label:    lockLabel,
-				Disabled: !a.settings.DesktopLyrics,
-				OnClick:  func() { a.setDesktopLyricsLocked(!a.settings.DesktopLyricsLocked) },
-			},
-		)
+		playbackRows = append(playbackRows, trayui.Row{
+			Key:     "desktop-lyrics",
+			Label:   T("Show Desktop Lyrics"),
+			Switch:  true,
+			Checked: a.settings.DesktopLyrics,
+			OnClick: func() { a.setDesktopLyrics(!a.settings.DesktopLyrics) },
+		})
 	}
 	if len(playbackRows) > 0 {
-		sections = append(sections, trayui.Section{Rows: playbackRows})
+		extra = append(extra, trayui.Section{Rows: playbackRows})
 	}
-	sections = append(sections,
-		trayui.Section{Rows: []trayui.Row{
-			{Key: "settings", Icon: "settings", Label: T("Settings…"), OnClick: func() {
-				mygo.App.Focus()
-				a.openSettings()
-			}},
-		}},
-		trayui.Section{Rows: []trayui.Row{
-			{Key: "quit", Icon: "power", Label: T("Quit"), OnClick: func() { mygo.App.Quit() }},
-		}},
-	)
 
-	return trayui.Panel{Sections: sections}
+	return trayui.FamilyPanel(trayui.FamilyOptions{
+		Labels: trayui.FamilyLabels{
+			Show:     T("Show window"),
+			Settings: T("Settings…"),
+			Quit:     T("Quit"),
+		},
+		Show: a.showMain,
+		Settings: func() {
+			mygo.App.Focus()
+			a.openSettings()
+		},
+		Quit:  func() { mygo.App.Quit() },
+		Extra: extra,
+	})
 }

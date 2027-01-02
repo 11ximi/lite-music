@@ -38,9 +38,9 @@ func TestTrayPanelReflectsPlaybackAndLyrics(t *testing.T) {
 	a.settings.DesktopLyricsLocked = false
 
 	p := a.trayPanelModel()
-	open := trayRow(t, p, "open")
-	if open.Label != T("Open") || open.OnClick == nil {
-		t.Fatalf("open row wrong: %+v", open)
+	show := trayRow(t, p, "show")
+	if show.Label != T("Show window") || show.OnClick == nil {
+		t.Fatalf("show row wrong: %+v", show)
 	}
 	if len(newTestApp().trayPanelModel().Sections) == 0 {
 		t.Fatal("panel without a track should still carry action rows")
@@ -58,17 +58,12 @@ func TestTrayPanelReflectsPlaybackAndLyrics(t *testing.T) {
 		t.Fatalf("liked row wrong: %+v", row)
 	}
 
-	// 桌面歌词关闭时锁定行禁用。
 	lyrics := trayRow(t, p, "desktop-lyrics")
 	if !lyrics.Switch || lyrics.Checked {
 		t.Fatalf("lyrics switch wrong: %+v", lyrics)
 	}
-	lock := trayRow(t, p, "lyrics-lock")
-	if lock.Label != T("Lock Desktop Lyrics") || !lock.Disabled {
-		t.Fatalf("locked row wrong: %+v", lock)
-	}
 
-	// 歌词开启并锁定时，标签与状态同步。
+	// 歌词开启后开关状态同步；锁定操作已移出托盘。
 	a.pl.Cue([]music.Track{{ID: "t1", Source: "fake", Name: "Song A"}})
 	a.settings.DesktopLyrics = true
 	a.settings.DesktopLyricsLocked = true
@@ -76,7 +71,17 @@ func TestTrayPanelReflectsPlaybackAndLyrics(t *testing.T) {
 	if row := trayRow(t, p, "desktop-lyrics"); !row.Checked {
 		t.Fatalf("lyrics switch should be checked: %+v", row)
 	}
-	if row := trayRow(t, p, "lyrics-lock"); row.Label != T("Unlock Desktop Lyrics") || row.Disabled {
-		t.Fatalf("unlock row wrong: %+v", row)
+	for _, sec := range p.Sections {
+		for _, row := range sec.Rows {
+			if row.Key == "lyrics-lock" {
+				t.Fatal("lyrics lock should stay out of the tray panel")
+			}
+		}
+	}
+	if row := trayRow(t, p, "settings"); row.Label != T("Settings…") {
+		t.Fatalf("settings row wrong: %+v", row)
+	}
+	if row := trayRow(t, p, "quit"); row.Label != T("Quit") {
+		t.Fatalf("quit row wrong: %+v", row)
 	}
 }
